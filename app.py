@@ -1,6 +1,6 @@
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from data import GENERAL_LOCATIONS, USER_LOCATIONS
+from data import LOCATION_RESPONSE, USER_LOCATIONS, wrap_locations
 
 app = FastAPI(title="Line Survey Location POC API", version="1.0.0")
 
@@ -22,23 +22,15 @@ def root():
 @app.get("/api/locations")
 def get_locations(x_demo_user_id: str | None = Header(default=None)):
     """
-    No X-Demo-User-Id header: return the general location list.
-    With X-Demo-User-Id: return the locations manually assigned to that demo user.
+    No X-Demo-User-Id header: return the sample location payload as-is.
+    With X-Demo-User-Id: return the same envelope with that demo user's locations.
     This is a POC filter, NOT authentication or real authorization.
     """
     if not x_demo_user_id:
-        return {
-            "mode": "general",
-            "demoUserId": None,
-            "locations": GENERAL_LOCATIONS,
-        }
+        return LOCATION_RESPONSE
 
     locations = USER_LOCATIONS.get(x_demo_user_id)
     if locations is None:
         raise HTTPException(status_code=404, detail="Unknown demo user ID")
 
-    return {
-        "mode": "user-scoped-demo",
-        "demoUserId": x_demo_user_id,
-        "locations": locations,
-    }
+    return wrap_locations(locations)
